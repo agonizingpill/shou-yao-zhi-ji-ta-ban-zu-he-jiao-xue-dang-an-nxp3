@@ -102,7 +102,8 @@
 };
 
         export const {title} = page;
-        export const key = "lesson_demos";
+        export const audience = ['operator', 'reviewer', 'viewer'];
+export const key = "lesson_demos";
         export async function render(root, role) {
           await workspace(root, role, page);
 

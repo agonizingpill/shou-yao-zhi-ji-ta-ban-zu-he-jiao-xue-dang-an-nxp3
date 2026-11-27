@@ -10,13 +10,14 @@ function render() {
     return;
   }
   const slug = location.hash.slice(1);
-  const current = pages.find(page => page.key === slug) || pages[0];
+  const visible = pages.filter(page => !page.audience || page.audience.includes(session().role));
+  const current = visible.find(page => page.key === slug) || visible[0];
   const workspace = el('main',{id:'workspace'});
   root.replaceChildren(el('header',{class:'top'},el('div',{class:'brand'},info.title),
     el('span',{},ROLES[session().role]),el('button',{class:'quiet',onclick:() => {
       setSession(null); render();
     }},'退出')),
-  el('div',{class:'shell'},el('nav',{'aria-label':'业务模块'},pages.map(page =>
+  el('div',{class:'shell'},el('nav',{'aria-label':'业务模块'},visible.map(page =>
     el('a',{href:'#'+page.key,'aria-current':page === current ? 'page' : undefined},page.title))),workspace));
   current.render(workspace,session().role);
 }

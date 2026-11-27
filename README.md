@@ -44,8 +44,9 @@ Compose 运行 Nginx、Python FastAPI、独立 Redis 消费进程、SQL 数据�
 | operator@demo.test | 提交领域记录和计算请求 |
 | reviewer@demo.test | 提交记录并执行有业务约束的复核操作 |
 | viewer@demo.test | 浏览业务台账 |
+| student@demo.test | 只进出盲测考场作答，看不到原档台账 |
 
-三个本地演示账号均使用 `DemoC0de!2026`。角色在 `backend/core/roles.py` 和 `frontend/src/store.js` 中声明。计算状态在 worker、queueing、API 和同一前端 store 中使用。
+四个本地演示账号均使用 `DemoC0de!2026`。角色在 `backend/core/roles.py` 和 `frontend/src/store.js` 中声明。计算状态在 worker、queueing、API 和同一前端 store 中使用。
 
 ## 页面与接口
 
@@ -55,8 +56,22 @@ Compose 运行 Nginx、Python FastAPI、独立 Redis 消费进程、SQL 数据�
 | 动作样段 | `/segments` /segments/record-segment，/segments/verify-segment | `frontend/src/pages/segments.js` |
 | 判别纠混签注 | `/axes` /axes/fit-axes，/axes/record-axis | `frontend/src/pages/axes.js` |
 | 课堂示范册 | `/lesson_demos` /lesson_demos/replace-demo，/lesson_demos/restore-demo | `frontend/src/pages/lesson_demos.js` |
+| 纹样盲测考场 | `/exams` /exams/open，/exams/{code}/paper，/exams/{code}/run-model，/exams/{code}/submit-sheet，/exams/{code}/reveal | `frontend/src/pages/exams.js` |
+
+## 纹样盲测考场
+
+学员与模型在同一份考卷上辨纹样，规则如下：
+
+- 开考（`/exams/open`）时按同架已对拍样段分层留出考样，**冻结**每条考样的频次和对拍答案，并用其余同架样段拟合模型系数一并存入考案。此后的原档改动、新增样段都不影响已开的考卷，考样本身也不进入任何训练参考。
+- 学员考卷（`/exams/{code}/paper`）只返回考样编号、右/左频次与停顿，**不含对拍答案，也不含模型作答**；学员账号也无法读取 `looms`、`segments`、`axes`、`lesson_demos` 等会泄漏答案的原档。
+- 模型作答（`/exams/{code}/run-model`）逐条落库；中途中断后再调用一次只补**还没答过**的考样，已答的不重复。
+- 学员交卷（`/exams/{code}/submit-sheet`）须逐条答齐、每条只答一次。开考行锁加答卷主键保证两台设备同时提交时**只认先交齐的一份**，其余返回 409。
+- 揭晓（`/exams/{code}/reveal`）在学员与模型**两边都答齐**后才返回对拍答案，并逐条列出学员、模型各把哪种纹样认成了哪种及是否答对。
+
 
 SQL 实体与约束在 `backend/domain` 下维护。前端使用原生 ES modules。核心算子为 LinearDiscriminantAnalysis。训练集上拟合 StandardScaler 与 LDA。按纹样分层留出 1/3，固定随机种子 24，返回二维坐标和模型分值。
+
+盲测考场的模型在开考时一次性拟合，系数（scaler 均值/尺度、LDA 系数与截距、类别）以纯数据冻结进考卷，后续续跑不依赖原档。
 
 动作数据为课堂模拟样段。当前版本采用结构化记录和判别坐标，课堂短片保留在线下。
 

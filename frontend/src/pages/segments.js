@@ -111,7 +111,8 @@
 };
 
         export const {title} = page;
-        export const key = "segments";
+        export const audience = ['operator', 'reviewer', 'viewer'];
+export const key = "segments";
         export async function render(root, role) {
           await workspace(root, role, page);
 

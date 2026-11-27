@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends
 
-from core.auth import actor, allow
 from core.audit import record
+from core.auth import actor, allow
 from core.db import transaction
+from core.roles import READ
 from core.records import scan
 from domain import axes_service as service
 from domain.axes_model import axes
@@ -12,6 +13,7 @@ router = APIRouter()
 
 @router.get('/axes')
 def list_axes(user=Depends(actor)):
+    allow(user, READ)
     with transaction() as conn:
         return scan(conn, axes)
 

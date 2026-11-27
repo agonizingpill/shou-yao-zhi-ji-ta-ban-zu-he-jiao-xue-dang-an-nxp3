@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends
 
-from core.auth import actor, allow
 from core.audit import record
+from core.auth import actor, allow
 from core.db import transaction
+from core.roles import READ
 from core.records import scan
 from domain import lesson_demos_service as service
 from domain.lesson_demos_model import lesson_demos
@@ -12,6 +13,7 @@ router = APIRouter()
 
 @router.get('/lesson_demos')
 def list_lesson_demos(user=Depends(actor)):
+    allow(user, READ)
     with transaction() as conn:
         return scan(conn, lesson_demos)
 
